@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact stored-key dominance frontier of the EthLib discv5 handshake step: packet record irrelevance and key-rotation rejection",
+  "claim": "For every EthLib discv5 node, randomness, time, node state, session cache key, packet record and packet bytes (EthLib@102cfcdc), the handshake step `receiveHandshake` is classified exactly. With a stored public key for the peer, replacing the packet record by any other record never changes the outcome. Without a stored key, the record influences the outcome only through `recordKey`. The step changes the state or sends a packet if and only if a challenge is pending for the session cache key and `openHandshake` succeeds under the selected key: the stored key when present, otherwise the key of a packet record that decodes, whose node ID is the packet source ID, whose v4 signature verifies, and whose v4 public key is present. Consequently a handshake sealed under a rotated key carried by a valid packet record is rejected with no state change exactly when the stored key fails to open it: key rotation through the handshake record takes effect only for peers with no stored key.",
+  "novelty": "New exact frontier on the EthLib discv5 handshake surface: the stored-key dominance law. EthLib's own step-4 comment records that the held key decides the handshake and the packet record goes unchecked when a key is stored; this result turns that departure into an exact classification with both directions proved: record irrelevance under a stored key, recordKey-only dependence without one, the full success frontier of the step, the recordKey frontier, and the rotation-rejection consequence. Open PR #1815 classifies discv5 node-state caches, challenges and sessions but never mentions key selection; #1841 covers handshake cryptographic error precedence inside seal/open, not which key the node step selects; #3387 covers the seq-0 WHOAREYOU record-omission boundary on the initiator side and its composed dead session for an unknown recipient, a different step, direction and statement. No credited or open result states when the packet record matters.",
+  "prior_art": [
+    {
+      "reference": "pq-evm-blueprints open PR #1815, discv5-node-exact-classification",
+      "relationship": "Classifies node-state caches, challenge liveness, session lookup and step no-ops; it does not mention recordKey, publicKeyOf or receiveHandshake key selection. This result classifies exactly that selection and its rotation consequence."
+    },
+    {
+      "reference": "pq-evm-blueprints open PR #1841, discv5 handshake error precedence",
+      "relationship": "Orders cryptographic errors inside sealHandshake/openHandshake. This result is about which public key the node step feeds to openHandshake, and proves the packet record is irrelevant whenever a stored key exists."
+    },
+    {
+      "reference": "pq-evm-blueprints open PR #3387, discv5 seq-0 WHOAREYOU record mismatch (discv5-whoareyou-seq0-record-mismatch)",
+      "relationship": "Initiator-side boundary: at enr-seq 0/0 the handshake packet omits the record, and the composed packet is ignored by an unknown recipient. This result is the responder-side general frontier for every state and record: a record that is present and valid is still ignored under a stored key, and the step succeeds exactly under a pending challenge with the selected key opening the packet. Different step (receiveWhoareyou vs receiveHandshake selection), different statement; neither implies the other."
+    },
+    {
+      "reference": "pq-evm-blueprints open PR #2808, EthLib discv5 identity laws",
+      "relationship": "Identity-scheme laws for discv5 keys. This result characterizes node-step key selection between stored and packet records, not identity derivations."
+    },
+    {
+      "reference": "EthLib@102cfcdc Networking/Discv5/Node.lean receiveHandshake step-4 comment",
+      "relationship": "The source notes the departure from discv5 step 4 in prose. This result proves the exact frontier of that departure in both directions, including the success iff and the rotation-rejection case."
+    }
+  ],
+  "research_direction": "EthLib discv5 (devp2p) handshake key selection: exact stored-key dominance frontier, packet-record irrelevance and the key-rotation rejection boundary",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search 2026-12-18 (re-scanned at submission): novelty index (3213 records) has no discv5 receiveHandshake/recordKey key-selection result; GitHub open PRs #1815/#1841/#2808/#3387 cover node state, handshake error precedence, identity laws and seq-0 record omission, none covering stored-key dominance; slug discv5-handshake-stored-key-dominance-frontier is free on research (404)."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/discv5-handshake-stored-key-dominance-frontier.json",
+    "reproduce": "Reconstruct imports+source from the artifact, compile with Lean 4.36.0 --trust=0 in the EthLib@102cfcdc workspace; Contribution.result checks with axioms propext, Classical.choice, Quot.sound only."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5ef81C58221B09FC01F0e0191b7CE8A4a33759F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization of the EthLib discv5 handshake key-selection frontier."
+  },
+  "limitations": "The classification covers EthLib's receiveHandshake key selection and the recordKey frontier at the pinned revision. It does not re-prove the cryptography inside openHandshake: success is characterized relative to openHandshake succeeding under the selected key. It says nothing about initiator-side record inclusion (the seq-0 boundary) or about session-cache eviction policy."
+}
