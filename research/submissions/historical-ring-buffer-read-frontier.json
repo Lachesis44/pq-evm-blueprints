@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact read frontier of the EthLib historical ring buffers: window guards, overflow masking and RANDAO wraparound",
+  "claim": "For every EthLib preset, fork and beacon state (EthLib@102cfcdc), the historical ring-buffer reads are classified exactly with no hypotheses. getBlockRootAtSlot reports slotOutOfRange if and only if the slot is at or after the state's slot, or the slot is older than the window state.slot <= slot + SLOTS_PER_HISTORICAL_ROOT with that sum below 2^64; it reports an arithmetic overflow if and only if the slot is before the state's slot and slot + SLOTS_PER_HISTORICAL_ROOT reaches 2^64, so a future slot masks the overflow; and it succeeds if and only if the slot lies inside the window, returning entry slot mod SLOTS_PER_HISTORICAL_ROOT. A zero window length is not a division by zero here: it fails the window test first. getBlockRoot overflows if and only if epoch * SLOTS_PER_EPOCH reaches 2^64 or the product slot's window end does, and otherwise equals the slot read at the product. getRandaoMix is a division by zero if and only if EPOCHS_PER_HISTORICAL_VECTOR is zero; otherwise it returns entry epoch mod EPOCHS_PER_HISTORICAL_VECTOR, epochs congruent modulo the length alias, and every index of the vector is read by some epoch.",
+  "novelty": "New accessor-level exact frontier for the EthLib historical ring buffers, in the EthLib bug-hunt spotlight direction for stateful consensus accessors. Open PR #1393 classifies readCircular itself (failure iff length zero, residue value, congruence); #3702 covers the writeCircular lifecycle including read-after-write. Neither analyzes the accessors built on the buffers: the two-guard window test of getBlockRootAtSlot with its checked addition, the masking of the arithmetic overflow by a future slot, the fact that a zero window length surfaces as slotOutOfRange rather than division by zero, the epoch-product overflow frontier of getBlockRoot, or the RANDAO wraparound aliasing with full index coverage. This result proves all of those as exact iff frontiers with the returned values pinned, for every preset and state with no side hypotheses. No credited slug covers getBlockRootAtSlot, getBlockRoot or getRandaoMix.",
+  "prior_art": [
+    {
+      "reference": "pq-evm-blueprints open PR #1393, readCircular exact classification",
+      "relationship": "Classifies the buffer read itself: division-by-zero iff length zero, the residue-indexed value, and congruence of indices. This result classifies the accessors above the buffer: the getBlockRootAtSlot window guards with checked-addition overflow and future-slot masking, getBlockRoot's product frontier, and getRandaoMix aliasing with index coverage. The buffer law is used as a component, not restated as the result."
+    },
+    {
+      "reference": "pq-evm-blueprints open PR #3702, writeCircular lifecycle",
+      "relationship": "Covers buffer writes and read-after-write behavior. This result is read-only and accessor-level: which error getBlockRootAtSlot and getBlockRoot report and when, including the overflow masking corner that writes never encounter."
+    },
+    {
+      "reference": "EthLib@102cfcdc Consensus/Accessors.lean getBlockRootAtSlot, getBlockRoot, getRandaoMix",
+      "relationship": "Upstream defines the three accessors with a window comment (x < s <= x + SLOTS_PER_HISTORICAL_ROOT) but proves no error taxonomy: nothing states when slotOutOfRange versus arithmetic overflow fires, that a future slot masks the overflow, or that zero window length cannot reach the buffer read. This submission proves those exact frontiers."
+    },
+    {
+      "reference": "pq-evm-blueprints credited ledger and novelty index search 2026-12-18",
+      "relationship": "No credited slug mentions getBlockRootAtSlot, getBlockRoot, getRandaoMix or ring-buffer reads; the novelty index (3213 records) returns only the open #1393/#3702 buffer-level work above. The accessor-level window and overflow frontier is unclaimed."
+    }
+  ],
+  "research_direction": "EthLib stateful consensus accessors (GoalEthLib_BugHuntAndCharacterization): exact historical ring-buffer read frontier",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search 2026-12-18: novelty index (3213 records) has no getBlockRootAtSlot/getBlockRoot/getRandaoMix accessor result; GitHub open PRs #1393 (readCircular exact) and #3702 (writeCircular lifecycle) read and distinguished; EthLib@102cfcdc Accessors.lean defines the accessors without an error taxonomy."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/historical-ring-buffer-read-frontier.json",
+    "reproduce": "Reconstruct imports+source from the artifact, compile with Lean 4.36.0 --trust=0 in the EthLib@102cfcdc workspace; Contribution.result checks with axioms propext, Classical.choice, Quot.sound only."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5ef81C58221B09FC01F0e0191b7CE8A4a33759F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization of the EthLib historical ring-buffer read frontier."
+  },
+  "limitations": "The classification covers the three read accessors getBlockRootAtSlot, getBlockRoot and getRandaoMix at the pinned revision. It does not classify buffer writes (writeCircular/writeCircularRooted), state-root reads, or which block roots a well-formed state actually holds; values are pinned to the ring-buffer entries the accessors read."
+}
